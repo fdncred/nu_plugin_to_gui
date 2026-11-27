@@ -157,6 +157,22 @@ define_action!(ResetFontSizeAction, "to-gui::reset-font-size");
 /// Key context for the main view, used to scope key bindings.
 const KEY_CONTEXT: &str = "ToGui";
 
+/// Prefixes a keystroke with the platform's primary shortcut modifier: `cmd` on macOS, `ctrl`
+/// elsewhere. `KeyBinding::new` and `Keystroke::parse` take a `&'static str` and reject gpui's
+/// runtime `secondary-` alias, so `concat!` joins the prefix at compile time instead.
+#[cfg(target_os = "macos")]
+macro_rules! secondary {
+    ($keys:literal) => {
+        concat!("cmd-", $keys)
+    };
+}
+#[cfg(not(target_os = "macos"))]
+macro_rules! secondary {
+    ($keys:literal) => {
+        concat!("ctrl-", $keys)
+    };
+}
+
 // ---------------------------------------------------------------------------
 // TableDelegate implementation
 // ---------------------------------------------------------------------------
@@ -1349,7 +1365,7 @@ impl ToGuiView {
 
         let search_empty = self.filter_input.read(cx).value().is_empty();
         let find_kbd = search_empty
-            .then(|| Keystroke::parse("secondary-f").ok())
+            .then(|| Keystroke::parse(secondary!("f")).ok())
             .flatten()
             .map(Kbd::new);
 
@@ -1648,7 +1664,7 @@ pub fn run_table_gui_with(
         cx.on_action(|_: &QuitAction, cx| cx.quit());
 
         let window_options = WindowOptions {
-            window_bounds: Some(WindowBounds::centered(size, cx)),
+            window_bounds: Some(WindowBounds::centered(None, size, cx)),
             window_min_size: Some(gpui::size(px(480.), px(240.))),
             titlebar: Some(TitlebarOptions {
                 title: Some("to gui".into()),
@@ -1688,18 +1704,18 @@ fn configure_theme(cx: &mut App, font_size: f32) {
 fn bind_keys(cx: &mut App) {
     let ctx = Some(KEY_CONTEXT);
     cx.bind_keys([
-        KeyBinding::new("secondary-s", SaveAction, ctx),
-        KeyBinding::new("secondary-w", CloseWindowAction, ctx),
-        KeyBinding::new("secondary-c", CopyAction, ctx),
-        KeyBinding::new("secondary-f", FindAction, ctx),
-        KeyBinding::new("secondary-shift-f", ToggleFiltersAction, ctx),
-        KeyBinding::new("secondary-[", BackAction, ctx),
-        KeyBinding::new("secondary-]", ForwardAction, ctx),
-        KeyBinding::new("secondary-=", IncreaseFontSizeAction, ctx),
-        KeyBinding::new("secondary-+", IncreaseFontSizeAction, ctx),
-        KeyBinding::new("secondary--", DecreaseFontSizeAction, ctx),
-        KeyBinding::new("secondary-0", ResetFontSizeAction, ctx),
-        KeyBinding::new("secondary-q", QuitAction, None),
+        KeyBinding::new(secondary!("s"), SaveAction, ctx),
+        KeyBinding::new(secondary!("w"), CloseWindowAction, ctx),
+        KeyBinding::new(secondary!("c"), CopyAction, ctx),
+        KeyBinding::new(secondary!("f"), FindAction, ctx),
+        KeyBinding::new(secondary!("shift-f"), ToggleFiltersAction, ctx),
+        KeyBinding::new(secondary!("["), BackAction, ctx),
+        KeyBinding::new(secondary!("]"), ForwardAction, ctx),
+        KeyBinding::new(secondary!("="), IncreaseFontSizeAction, ctx),
+        KeyBinding::new(secondary!("+"), IncreaseFontSizeAction, ctx),
+        KeyBinding::new(secondary!("-"), DecreaseFontSizeAction, ctx),
+        KeyBinding::new(secondary!("0"), ResetFontSizeAction, ctx),
+        KeyBinding::new(secondary!("q"), QuitAction, None),
     ]);
     #[cfg(target_os = "macos")]
     cx.bind_keys([KeyBinding::new("cmd-m", MinimizeAction, ctx)]);

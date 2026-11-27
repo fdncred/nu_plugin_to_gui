@@ -15,7 +15,7 @@ pub use table::{
 mod tests {
     use super::stringify::value_to_string;
     use super::*;
-    use nu_protocol::{Record, Span, Value, engine::Closure};
+    use nu_protocol::{DateTime, Record, Span, Value, engine::Closure};
 
     fn make_record(pairs: &[(&str, Value)]) -> Value {
         let mut rec = Record::new();
@@ -41,7 +41,7 @@ mod tests {
 
     #[test]
     fn date_and_filesize_stringify_nicely() {
-        let dt = Value::date(chrono::Utc::now().fixed_offset(), Span::unknown());
+        let dt = Value::date(DateTime::now_utc(), Span::unknown());
         let fs = Value::filesize(12345i64, Span::unknown());
 
         let table = values_to_table(&[dt.clone(), fs.clone()], false);

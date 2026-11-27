@@ -18,19 +18,15 @@
 use gpui::*;
 use nu_plugin_to_gui::gui_dispatch::GuiLaunch;
 use nu_plugin_to_gui::{CellStyle, ColorConfig};
-use nu_protocol::{Config, Record, Span, Value};
+use nu_protocol::{Config, DateTime, Record, Span, Value};
 use std::collections::HashMap;
 use std::time::Duration;
 
+const SECONDS_PER_DAY: i64 = 86_400;
+
 fn sample_values(nested: bool) -> Vec<Value> {
     let span = Span::unknown();
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or_default();
-    let now = chrono::DateTime::from_timestamp(secs, 0)
-        .unwrap_or_default()
-        .fixed_offset();
+    let now = DateTime::now_utc();
     let entries: &[(&str, &str, i64, i64)] = &[
         (".cargo", "dir", 96, 3),
         (".github", "dir", 96, 40),
@@ -51,10 +47,10 @@ fn sample_values(nested: bool) -> Vec<Value> {
             rec.push("name", Value::string(*name, span));
             rec.push("type", Value::string(*ty, span));
             rec.push("size", Value::filesize(*size, span));
-            rec.push(
-                "modified",
-                Value::date(now - chrono::Duration::days(*days_ago), span),
-            );
+            let modified = now
+                .checked_add_seconds(-days_ago * SECONDS_PER_DAY)
+                .expect("sample ages of a few days stay within the supported date range");
+            rec.push("modified", Value::date(modified, span));
             if nested {
                 let mut meta = Record::new();
                 meta.push("owner", Value::string("nu", span));
